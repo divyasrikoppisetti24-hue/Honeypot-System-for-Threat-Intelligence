@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeypot Sentinel - Threat Intelligence Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- CSS stylesheet -->
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Top Decorative Line -->
+    <div class="top-accent-bar"></div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div class="logo-text">
+                    <h1>HONEYPOT SENTINEL</h1>
+                    <span class="subtitle">Threat Intelligence SOC Dashboard</span>
+                </div>
+            </div>
+            
+            <div class="controls-area">
+                <!-- Demo Mode Panel -->
+                <div class="demo-controls-card">
+                    <div class="toggle-container">
+                        <label class="switch">
+                            <input type="checkbox" id="demoToggle">
+                            <span class="slider round"></span>
+                        </label>
+                        <span class="toggle-label">Include Demo Data</span>
+                    </div>
+                    <div class="btn-group">
+                        <button id="btnGenerateDemo" class="btn btn-secondary btn-sm" title="Generate sample connection attempts for evaluation">
+                            Generate Demo
+                        </button>
+                        <button id="btnClearDemo" class="btn btn-danger-outline btn-sm" title="Clear all simulated data">
+                            Clear Demo
+                        </button>
+                    </div>
+                </div>
+                <button id="btnRefresh" class="btn btn-primary" title="Force refresh database records">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="spin-icon"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    Refresh
+                </button>
+            </div>
+        </header>
+
+        <!-- METRIC CARDS -->
+        <section class="metrics-grid">
+            <!-- Status Card -->
+            <div class="metric-card" id="cardStatus">
+                <div class="metric-icon status-offline-icon">
+                    <div class="pulse-dot"></div>
+                </div>
+                <div class="metric-content">
+                    <span class="metric-title">HONEYPOT STATUS</span>
+                    <span class="metric-value status-text" id="valStatus">OFFLINE</span>
+                    <span class="metric-desc" id="valStatusDesc">Checking socket listener...</span>
+                </div>
+            </div>
+
+            <!-- Total Real Events -->
+            <div class="metric-card">
+                <div class="metric-icon event-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="metric-content">
+                    <span class="metric-title">TOTAL SYSTEM EVENTS</span>
+                    <span class="metric-value" id="valTotalEvents">0</span>
+                    <span class="metric-desc">Registered connection attempts</span>
+                </div>
+            </div>
+
+            <!-- Events Today -->
+            <div class="metric-card">
+                <div class="metric-icon today-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <div class="metric-content">
+                    <span class="metric-title">EVENTS TODAY</span>
+                    <span class="metric-value" id="valEventsToday">0</span>
+                    <span class="metric-desc">Logs since 12:00 AM local</span>
+                </div>
+            </div>
+
+            <!-- Unique Source IPs -->
+            <div class="metric-card">
+                <div class="metric-icon ip-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </div>
+                <div class="metric-content">
+                    <span class="metric-title">UNIQUE ATTACKERS</span>
+                    <span class="metric-value" id="valUniqueIPs">0</span>
+                    <span class="metric-desc">Distinct external source IPs</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHARTS SECTION -->
+        <section class="charts-section card">
+            <div class="section-header">
+                <h2>Threat Vector Charts</h2>
+                <span class="live-indicator">LIVE FEED ACTIVE</span>
+            </div>
+            <div class="charts-grid">
+                <!-- Chart 1: Time Series -->
+                <div class="chart-container">
+                    <span class="chart-title">Events Over Time</span>
+                    <canvas id="chartOverTime"></canvas>
+                </div>
+                <!-- Chart 2: Protocols -->
+                <div class="chart-container">
+                    <span class="chart-title">Target Services (Protocols)</span>
+                    <canvas id="chartProtocols"></canvas>
+                </div>
+                <!-- Chart 3: Source IPs -->
+                <div class="chart-container">
+                    <span class="chart-title">Top Source IPs</span>
+                    <canvas id="chartSourceIPs"></canvas>
+                </div>
+                <!-- Chart 4: Event Types -->
+                <div class="chart-container">
+                    <span class="chart-title">Event Classifications</span>
+                    <canvas id="chartEventTypes"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN TABLE & FILTERS SECTION -->
+        <section class="logs-section card">
+            <div class="section-header">
+                <h2>Threat Log Explorer</h2>
+                <div class="quick-status">
+                    <span id="logSummaryText">Showing 0 of 0 events</span>
+                </div>
+            </div>
+
+            <!-- FILTERS BAR -->
+            <div class="filters-bar">
+                <div class="filter-group search-box">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="filterSearch" placeholder="Search by Source IP...">
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterDate">Date</label>
+                    <input type="date" id="filterDate">
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterProtocol">Protocol</label>
+                    <select id="filterProtocol">
+                        <option value="">All Services</option>
+                        <option value="TCP">TCP (Honeypot default)</option>
+                        <option value="SSH">SSH (Demo)</option>
+                        <option value="HTTP">HTTP (Demo)</option>
+                        <option value="HTTPS">HTTPS (Demo)</option>
+                        <option value="MySQL">MySQL (Demo)</option>
+                        <option value="Telnet">Telnet (Demo)</option>
+                        <option value="FTP">FTP (Demo)</option>
+                        <option value="RDP">RDP (Demo)</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterSort">Sort Order</label>
+                    <select id="filterSort">
+                        <option value="desc">Newest First</option>
+                        <option value="asc">Oldest First</option>
+                    </select>
+                </div>
+
+                <div class="btn-group">
+                    <button id="btnClearFilters" class="btn btn-secondary-outline btn-icon" title="Clear all active search filters">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- TABLE CONTAINER -->
+            <div class="table-responsive">
+                <table class="logs-table" id="logsTable">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Source IP</th>
+                            <th>Source Port</th>
+                            <th>Destination Port</th>
+                            <th>Protocol</th>
+                            <th>Event Type</th>
+                            <th>Timestamp</th>
+                            <th>Status</th>
+                            <th>Data Mode</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody">
+                        <!-- Populated by JS -->
+                        <tr>
+                            <td colspan="9" class="no-data">Fetching threat logs...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- PAGINATION -->
+            <div class="pagination-footer">
+                <div class="pagination-limit">
+                    <label for="pageLimit">Rows per page:</label>
+                    <select id="pageLimit">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+                <div class="pagination-controls">
+                    <button id="btnPrevPage" class="btn btn-sm btn-secondary" disabled>&larr; Prev</button>
+                    <span id="paginationInfo" class="page-indicator">Page 1 of 1</span>
+                    <button id="btnNextPage" class="btn btn-sm btn-secondary" disabled>Next &rarr;</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- DETAIL MODAL -->
+    <div class="modal-overlay" id="eventModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Threat Event Details</h3>
+                <button class="modal-close" id="btnModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Classification Indicator Bar -->
+                <div id="modalEventBanner" class="modal-banner">
+                    <!-- Banner text injected via JS -->
+                </div>
+
+                <div class="modal-grid">
+                    <div class="modal-field">
+                        <span class="field-label">Event ID</span>
+                        <span class="field-value" id="mdEventId">-</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="field-label">Timestamp</span>
+                        <span class="field-value" id="mdTimestamp">-</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="field-label">Source IP Address</span>
+                        <span class="field-value highlight-red" id="mdSourceIp">-</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="field-label">Source Connection Port</span>
+                        <span class="field-value" id="mdSourcePort">-</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="field-label">Target Destination IP</span>
+                        <span class="field-value" id="mdDestIp">-</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="field-label">Target Port Service</span>
+                        <span class="field-value highlight-cyan" id="mdDestPort">-</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="field-label">Communication Protocol</span>
+                        <span class="field-value" id="mdProtocol">-</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="field-label">Honeypot Response Status</span>
+                        <span class="field-value" id="mdStatus">-</span>
+                    </div>
+                </div>
+
+                <div class="modal-full-width">
+                    <div class="modal-field">
+                        <span class="field-label">Threat Classification Type</span>
+                        <span class="field-value font-orbitron" id="mdEventType">-</span>
+                    </div>
+                </div>
+
+                <!-- Analysis Summary Details -->
+                <div class="threat-analysis-box">
+                    <h4>Threat Intelligence Assessment</h4>
+                    <p id="mdExplanation">-</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btnModalCloseFooter">Close Record</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script src="/static/script.js"></script>
+</body>
+</html>

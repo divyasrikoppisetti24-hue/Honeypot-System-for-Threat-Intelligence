@@ -1,0 +1,4 @@
+database.db
+honeypot.log
+__pycache__/
+*.pyc
